@@ -1,0 +1,27 @@
+html {
+    height: 100%; /* Заставляем html занять всю высоту */
+    box-sizing: border-box; /* Хорошая практика */
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: inherit; /* Наследуем box-sizing */
+}
+
+body {
+    margin: 0; /* Убираем стандартные отступы body */
+    min-height: 100%; /* Тело должно быть как минимум высотой всего html (то есть, окна) */
+    display: flex;
+    flex-direction: column;
+}
+
+.content-wrapper {
+    flex-grow: 1; /* Это заставит данный блок занять все доступное пространство */
+    /* Можно также использовать flex: 1; или flex: 1 0 auto; */
+}
+
+.footer {
+    flex-shrink: 0; /* Не позволяет футеру сжиматься */
+    /* mt-auto в HTML футера должно быть достаточно, но это правило его страхует */
+}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Админ-панель - Управление пользователями{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h2 class="mb-0">Управление пользователями</h2>
+
+    </div>
+
+    {% if users %}
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-striped table-hover mb-0">
+            <thead class="thead-dark">
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Имя пользователя</th>
+                    <th scope="col">Дата регистрации</th>
+                    <th scope="col">Админ?</th>
+                    <th scope="col" style="width: 25%;">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user_item in users %}
+                <tr>
+                    <td>{{ user_item.id }}</td>
+                    <td>{{ user_item.username }}</td>
+                    <td>{{ user_item.created_at.strftime('%d.%m.%Y %H:%M') if user_item.created_at else 'N/A' }}</td>
+                    <td>
+                        {% if user_item.is_admin %}
+                            <span class="badge badge-success">Да</span>
+                        {% else %}
+                            <span class="badge badge-secondary">Нет</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('main.admin_user_history', user_id=user_item.id) }}" class="btn btn-sm btn-info mb-1 mb-md-0" title="История обработок пользователя">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-card-list" viewBox="0 0 16 16">
+                              <path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5zM1 2.5A1.5 1.5 0 0 0-.5 4v8A1.5 1.5 0 0 0 1 13.5h14a1.5 1.5 0 0 0 1.5-1.5V4A1.5 1.5 0 0 0 14.5 2.5z"/>
+                              <path d="M5 8a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7A.5.5 0 0 1 5 8m0-2.5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5m0 5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5M3 5.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0M3 8a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m0 2.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0"/>
+                            </svg>
+                            <span class="d-none d-md-inline"> История</span>
+                        </a>
+
+                        {# Не позволяем админу удалить самого себя #}
+                        {% if user_item.id != session.user_id %}
+                        <form method="POST" action="{{ url_for('main.admin_delete_user', user_id=user_item.id) }}" style="display:inline;"
+                              onsubmit="return confirm('Вы уверены, что хотите удалить пользователя {{ user_item.username }}? Это действие необратимо!');">
+                            <button type="submit" class="btn btn-sm btn-danger mb-1 mb-md-0" title="Удалить пользователя">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash-fill" viewBox="0 0 16 16">
+                                  <path d="M2.5 1a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1H3v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V4h.5a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zm3 4a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5M8 5a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7A.5.5 0 0 1 8 5m3 .5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 1 0"/>
+                                </svg>
+                                <span class="d-none d-md-inline"> Удалить</span>
+                            </button>
+                        </form>
+                        {% else %}
+                        <button type="button" class="btn btn-sm btn-secondary mb-1 mb-md-0" disabled title="Нельзя удалить свою учетную запись">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
+                                <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                                <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                            </svg>
+                           <span class="d-none d-md-inline"> Удалить</span>
+                        </button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="alert">
+        Пользователи не найдены в системе.
+        <a href="{{ url_for('main.admin_add_user') }}" class="alert-link">Добавить первого пользователя?</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

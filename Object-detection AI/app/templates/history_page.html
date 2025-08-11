@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}История обработок{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>История ваших обработок</h2>
+
+    <form method="GET" action="{{ url_for('main.history_page') }}" class="form-inline mb-3 p-3 bg-light rounded shadow-sm">
+        <div class="form-group mr-sm-3 mb-2">
+            <label for="media_type_filter" class="mr-2">Тип медиа:</label>
+            <select name="media_type" id="media_type_filter" class="form-control custom-select">
+                <option value="">Все типы</option>
+                <option value="image" {% if current_media_type_filter == 'image' %}selected{% endif %}>Изображение</option>
+                <option value="video" {% if current_media_type_filter == 'video' %}selected{% endif %}>Видео (загруженное)</option>
+                <option value="stream_capture" {% if current_media_type_filter == 'stream_capture' %}selected{% endif %}>Видео (захват стрима)</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary mb-2">Фильтровать</button>
+        {% if current_media_type_filter %}
+            <a href="{{ url_for('main.history_page') }}" class="btn btn-secondary mb-2 ml-2">Сбросить фильтр</a>
+        {% endif %}
+    </form>
+
+    {# Кнопка Очистить всю историю - показываем, если есть что удалять #}
+    {% if media_items or (pagination and pagination.items) %}
+    <div class="my-3">
+        <form method="POST" action="{{ url_for('main.clear_all_history') }}"
+              onsubmit="return confirm('Вы уверены, что хотите ПОЛНОСТЬЮ очистить свою историю? Это действие необратимо и удалит все записи и связанные с ними файлы!');">
+            <button type="submit" class="btn btn-danger">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash3-fill mr-1" viewBox="0 0 16 16">
+                    <path d="M11 1.5v1h3.5a.5.5 0 0 1 0 1h-.538l-.853 10.66A2 2 0 0 1 11.115 16h-6.23a2 2 0 0 1-1.994-1.84L2.038 3.5H1.5a.5.5 0 0 1 0-1H5v-1A1.5 1.5 0 0 1 6.5 0h3A1.5 1.5 0 0 1 11 1.5m-5 0v1h4v-1a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5M4.5 5.029l.5 8.5a.5.5 0 1 0 .998-.06l-.5-8.5a.5.5 0 1 0-.998.06Zm6.53-.528a.5.5 0 0 0-.528.47l-.5 8.5a.5.5 0 0 0 .998.058l.5-8.5a.5.5 0 0 0-.47-.528ZM8 4.5a.5.5 0 0 0-.5.5v8.5a.5.5 0 0 0 1 0V5a.5.5 0 0 0-.5-.5"/>
+                </svg>
+                Очистить всю историю
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+    {% if not media_items and (not pagination or not pagination.items) %}
+    <div class="alert alert-info" role="alert">
+        У вас пока нет обработанных файлов{% if current_media_type_filter %} соответствующих текущему фильтру{% endif %}. <a href="{{ url_for('main.dashboard') }}" class="alert-link">Начать обработку?</a>
+    </div>
+    {% else %}
+    <div class="list-group">
+        {% for item_data in media_items %}
+        <div class="list-group-item list-group-item-action flex-column align-items-start mb-3 shadow-sm p-3">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h5 class="mb-1 text-primary">
+                            {{ item_data.media.filename_display if item_data.media.filename_display else item_data.media.filename }}
+                            {% if item_data.media.media_type == 'stream_capture' %}<span class="badge badge-info ml-2 align-middle">Видео (Стрим)</span>
+                            {% elif item_data.media.media_type == 'video' %}<span class="badge badge-primary ml-2 align-middle">Видео (Файл)</span>
+                            {% elif item_data.media.media_type == 'image' %}<span class="badge badge-secondary ml-2 align-middle">Изображение</span>
+                            {% endif %}
+                        </h5>
+                        <small class="text-muted">{{ item_data.media.upload_time.strftime('%d.%m.%Y %H:%M:%S') }}</small>
+                    </div>
+                    <p class="mb-1"><span class="font-weight-bold">Тип:</span> {{ item_data.media.media_type_rus }}</p>
+                    <p class="mb-2"><span class="font-weight-bold">Обнаружено (сводка):</span> {{ item_data.detections_summary_str }}</p>
+
+                    {# Display logic for different types of results #}
+                    {% if item_data.media.media_type == 'image' and item_data.preview_image_file %}
+                        <div class="mt-2 mb-2">
+                            <a href="{{ url_for('main.results_file', filename=item_data.preview_image_file) }}" target="_blank" title="Открыть результат ({{ item_data.preview_image_file }})">
+                                <img src="{{ url_for('main.results_file', filename=item_data.preview_image_file) }}" alt="Результат обработки" class="img-thumbnail" style="max-height: 120px; max-width: 180px; object-fit: contain; border: 1px solid #ddd;">
+                            </a>
+                        </div>
+                    {% elif (item_data.media.media_type == 'video' or item_data.media.media_type == 'stream_capture') and item_data.associated_video_file %}
+                        <div class="mt-2 mb-2">
+                            <video width="240" height="160" controls preload="metadata" class="img-thumbnail" style="border: 1px solid #ddd;">
+                                <source src="{{ url_for('main.results_file', filename=item_data.associated_video_file) }}#t=0.5" type="video/mp4">
+                                Ваш браузер не поддерживает тег video.
+                                <a href="{{ url_for('main.results_file', filename=item_data.associated_video_file) }}" target="_blank">Смотреть видео: {{ item_data.associated_video_file }}</a>
+                            </video>
+                        </div>
+                    {% else %}
+                        <p class="mt-2 mb-2"><small class="text-muted">Превью или обработанный файл для этого элемента недоступны.</small></p>
+                    {% endif %}
+                </div>
+                <div class="col-md-4 d-flex flex-column justify-content-center align-items-md-end align-items-start">
+                    <a href="{{ url_for('main.download_media_report', media_id=item_data.media.id) }}" class="btn btn-sm btn-outline-secondary mb-2 w-100 text-left">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-download mr-1" viewBox="0 0 16 16">
+                          <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                          <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                        </svg>
+                        Отчет (CSV)
+                    </a>
+                     {# Кнопка Удалить для одного элемента #}
+                    <form method="POST" action="{{ url_for('main.delete_media_item', media_id=item_data.media.id) }}"
+                          class="w-100"
+                          onsubmit="return confirm('Вы уверены, что хотите удалить этот элемент истории («{{ item_data.media.filename_display if item_data.media.filename_display else item_data.media.filename }}») и связанные с ним файлы?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger w-100 text-left">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash mr-1" viewBox="0 0 16 16">
+                              <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                              <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                            </svg>
+                            Удалить элемент
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if pagination and pagination.pages > 1 %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if pagination.has_prev %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('main.history_page', page=pagination.prev_num, media_type=current_media_type_filter) }}">Предыдущая</a></li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">Предыдущая</span></li>
+            {% endif %}
+
+            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                {% if page_num %}
+                    {% if pagination.page == page_num %}
+                    <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                    {% else %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('main.history_page', page=page_num, media_type=current_media_type_filter) }}">{{ page_num }}</a></li>
+                    {% endif %}
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+
+            {% if pagination.has_next %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('main.history_page', page=pagination.next_num, media_type=current_media_type_filter) }}">Следующая</a></li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">Следующая</span></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% endif %}
+</div>
+{% endblock %}
